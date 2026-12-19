@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agent Trace Viewer</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="eyebrow">REPORTING &amp; EVALS</p>
+          <h1>Agent Trace Viewer</h1>
+          <p class="subtitle">Follow a run from plan through browser actions, DOM evidence, errors, and final output.</p>
+        </div>
+        <label class="upload">
+          Load trace JSON
+          <input id="trace-file" type="file" accept=".json,application/json">
+        </label>
+      </header>
+      <section id="trace-summary" class="summary" aria-live="polite">
+        <h2>Load a trace</h2>
+        <p>Choose a real trace JSON file captured by your agent run.</p>
+      </section>
+      <nav class="stages" aria-label="Trace stages">
+        <a href="#plan">Plan</a><span>-&gt;</span>
+        <a href="#actions">Action</a><span>-&gt;</span>
+        <a href="#dom">DOM</a><span>-&gt;</span>
+        <a href="#errors">Errors</a><span>-&gt;</span>
+        <a href="#output">Output</a>
+      </nav>
+      <section id="plan" class="panel"><h2>Plan</h2><p class="empty">No plan loaded.</p></section>
+      <section id="actions" class="panel"><h2>Actions</h2><p class="empty">No actions loaded.</p></section>
+      <section id="dom" class="panel"><h2>DOM evidence</h2><p class="empty">No DOM evidence loaded.</p></section>
+      <section id="errors" class="panel"><h2>Errors</h2><p class="empty">No errors recorded.</p></section>
+      <section id="output" class="panel"><h2>Output</h2><p class="empty">No output loaded.</p></section>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>

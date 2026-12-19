@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Catalog</title>
+    <script>
+      window.analytics = { event: "page_view", user: "anonymous" };
+      window.cache = ["alpha", "beta", "gamma", "delta", "epsilon"];
+      function collectTelemetry() { return "x".repeat(2000); }
+      function hydrateWidgets() { return document.querySelectorAll("*"); }
+      const payload = "unused telemetry payload repeated for compression";
+    </script>
+    <style>
+      body { color: #333; background: #fff; }
+      .widget { display: grid; padding: 20px; }
+      .modal { visibility: hidden; opacity: 0; }
+    </style>
+  </head>
+  <body>
+    <div hidden>hidden analytics payload that should not reach the model</div>
+    <div aria-hidden="true">decorative icon details</div>
+    <main class="catalog" data-page="products" data-track="impression">
+      <h1>Catalog</h1>
+      <p class="description" data-experiment="variant-a">
+        Browse the current selection.
+      </p>
+      <button class="primary" data-action="buy" onclick="collectTelemetry()">
+        Add to cart
+      </button>
+    </main>
+  </body>
+</html>

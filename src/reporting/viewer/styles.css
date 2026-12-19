@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  color: #172033;
+  background: #f3f6fb;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+main { width: min(100% - 32px, 1060px); margin: 44px auto; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+
+h1 { margin: 4px 0 8px; font-size: clamp(28px, 4vw, 40px); }
+
+h2 { margin: 0 0 12px; font-size: 18px; }
+
+.eyebrow { color: #3156c8; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+
+.subtitle { margin: 0; color: #657187; }
+
+.upload {
+  flex: 0 0 auto;
+  padding: 11px 16px;
+  border-radius: 9px;
+  color: white;
+  background: #3156c8;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.upload input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+.summary, .panel {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid #e0e6f0;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 6px 24px #1720330b;
+}
+
+.summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+.summary h2, .summary p { margin: 0; }
+
+.status { color: #187747; font-weight: 700; }
+
+.status.unverified, .error-text { color: #b42318; }
+
+.stages { display: flex; justify-content: center; gap: 12px; margin: 24px 0; color: #718096; }
+
+.stages a { color: #3156c8; font-weight: 700; text-decoration: none; }
+
+.panel p { color: #44516a; line-height: 1.6; white-space: pre-wrap; }
+
+.panel pre { overflow-x: auto; padding: 12px; border-radius: 8px; background: #f5f7fb; }
+
+.step { margin-top: 14px; padding: 14px; border-left: 3px solid #3156c8; background: #f8faff; }
+
+.step h3 { margin: 0 0 8px; font-size: 15px; }
+
+.step p { margin: 5px 0; }
+
+.error { border-left-color: #dc3545; background: #fff8f8; }
+
+.evidence-image { display: block; max-width: min(100%, 680px); max-height: 420px; margin-top: 12px; border: 1px solid #e0e6f0; border-radius: 8px; }
+
+.empty { color: #8792a5 !important; }
+
+@media (max-width: 650px) {
+  header, .summary { align-items: flex-start; flex-direction: column; }
+  .stages { justify-content: flex-start; gap: 7px; overflow-x: auto; font-size: 14px; }
+}

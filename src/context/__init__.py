@@ -1,4 +1,4 @@
-"""Context engineering interface for compact page observations."""
+"""DOM and agent-context engineering utilities."""
 
 from .observation import ContextManager, build_observation
 

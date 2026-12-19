@@ -45,6 +45,14 @@ flowchart TD
    * Role-separated system prompts for **Planner**, **Explorer**, and **Verifier** agents.
    * Adversarial testing personas (empty submits, boundary values, double-clicks, invalid formats) with strict JSON output schemas and zero-hallucination grounding rules.
 
+### Current Harness Implementation
+
+The async harness coordinates a planner, browser action adapter, observer, and verifier in a bounded **Plan -> Act -> Observe -> Verify** loop. LLM adapters should raise `LLMTimeoutError` for retryable request timeouts; browser adapters should raise `PageLoadError` for transient page-load failures. The harness applies bounded exponential backoff only to these declared transient errors, while other exceptions propagate.
+
+The orchestrator enforces step, token, and estimated-cost budgets and stops before executing a repeated identical action. Pass `reset_browser_state` as its `reset_state` callback to clear browser-context cookies and local/session storage for currently open pages before each run. Storage is origin-scoped, so open a page for each origin whose storage must be cleared.
+
+The browser, context, RAG, prompt, reporting, and evaluation packages are initialized for subsequent implementation.
+
 ---
 
 ## Project Structure
@@ -130,6 +138,14 @@ streamlit run src/reporting/trace_viewer.py
 
 # Run the automated evaluation benchmark
 python -m evals.run_evals
+```
+
+## Development
+
+Python 3.10+ and Pydantic 2 are required. Run the harness tests with:
+
+```bash
+python -m unittest discover -s tests
 ```
 
 ---

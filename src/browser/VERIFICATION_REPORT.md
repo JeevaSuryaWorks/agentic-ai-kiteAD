@@ -13,7 +13,8 @@
 - Diagnostics tests observe a real local HTTP 404 response.
 
 The GitHub Actions workflow runs the same install, audit, type-check, and test
-steps on pushes and pull requests. It has not yet been observed on GitHub.
+steps on pushes and pull requests. Check the Actions run for the commit being
+reviewed for its hosted result.
 
 ## Scope limitation
 

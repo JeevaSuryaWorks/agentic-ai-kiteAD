@@ -4,7 +4,6 @@ An industry-grade **Agentic AI** capstone project that autonomously explores web
 
 Unlike brittle hand-written scripts or simple LLM wrappers, this project is engineered around four core pillars: **Agent Harness**, **Prompting**, **RAG**, and **Context Engineering**.
 
-## Reporting & Evals
 
 `src/reporting/` contains a dependency-free toolkit for converting browser-agent traces into bug reports, exporting verified traces as Playwright tests, inspecting traces in a local viewer, and comparing agent evaluation runs.
 

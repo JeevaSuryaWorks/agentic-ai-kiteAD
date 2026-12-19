@@ -1,0 +1,28 @@
+{
+  "name": "browser-qa-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Playwright-based browser automation tools for QA/exploratory testing with diagnostics and deterministic replay.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22 <27"
+  },
+  "scripts": {
+    "install:browsers": "playwright install chromium",
+    "test": "playwright test",
+    "test:ci": "playwright test --reporter=line",
+    "test:headed": "playwright test --headed",
+    "test:demo": "cross-env HEADLESS=false SLOWMO=250 playwright test --headed",
+    "replay": "playwright test tests/repro.spec.ts",
+    "replay:demo": "cross-env HEADLESS=false SLOWMO=250 playwright test tests/repro.spec.ts --headed",
+    "replay:file": "playwright test tests/repro.spec.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run test:ci"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.53.0",
+    "@types/node": "^22.15.0",
+    "cross-env": "^7.0.3",
+    "typescript": "^5.8.0"
+  }
+}

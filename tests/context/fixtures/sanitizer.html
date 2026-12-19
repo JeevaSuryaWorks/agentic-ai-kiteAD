@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <body>
+    <!-- private comment -->
+    <script>window.secret = true;</script>
+    <style>.hidden { display: none; }</style>
+    <svg><text>icon text</text></svg>
+    <noscript>fallback text</noscript>
+    <iframe src="/frame"></iframe>
+    <template><button>template action</button></template>
+    <div hidden>hidden attribute text</div>
+    <div aria-hidden="true">aria hidden text</div>
+    <div style="display: none">display hidden text</div>
+    <div style="visibility: hidden">visibility hidden text</div>
+    <form>
+      <label for="email"> Email
+        address </label>
+      <input id="email" name="email" type="text" required value="a@b.test"
+             class="field" style="color: red" data-test="noise"
+             onclick="alert(1)" aria-label="Email input" tabindex="0">
+      <input type="hidden" name="csrf" value="token">
+      <button type="submit"> Send   form </button>
+    </form>
+  </body>
+</html>

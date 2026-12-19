@@ -1,0 +1,54 @@
+{
+  "name": "example-login-flow (local fixture)",
+  "expectRepro": false,
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "../tests/fixtures/login.html",
+      "note": "Open the local fixture page (resolved relative to this repro file)"
+    },
+    {
+      "action": "assert_visible",
+      "target": { "role": "heading", "name": "Sign in" },
+      "note": "Page loaded"
+    },
+    {
+      "action": "type",
+      "target": { "label": "Email" },
+      "text": "qa@example.com"
+    },
+    {
+      "action": "type",
+      "target": { "label": "Password" },
+      "text": "hunter2!"
+    },
+    {
+      "action": "select",
+      "target": { "label": "Role" },
+      "labels": ["Admin"]
+    },
+    {
+      "action": "click",
+      "target": { "role": "button", "name": "Sign in" }
+    },
+    {
+      "action": "assert_text",
+      "target": { "testId": "status" },
+      "expected": "Welcome, qa@example.com (admin)"
+    },
+    {
+      "action": "scroll",
+      "deltaY": 800,
+      "note": "Scroll down the page"
+    },
+    {
+      "action": "scroll",
+      "target": { "text": "Footer note for scroll tests." },
+      "note": "Scroll footer into view"
+    },
+    {
+      "action": "assert_visible",
+      "target": { "text": "Footer note for scroll tests." }
+    }
+  ]
+}

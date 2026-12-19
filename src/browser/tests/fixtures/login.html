@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fixture - Sign in</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.4; }
+      label { display: block; margin-top: 0.75rem; }
+      input, select { display: block; padding: 0.4rem; width: 280px; }
+      button { margin-top: 1rem; padding: 0.5rem 1rem; }
+      #status { margin-top: 1rem; padding: 0.5rem; min-height: 1.2rem; }
+      #status.ok { color: #0a6a2b; background: #e9f8ef; }
+      #status.err { color: #8a1111; background: #fdeaea; }
+      .spacer { height: 1200px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sign in</h1>
+      <p id="intro">Demo fixture used by the Playwright QA agent smoke tests.</p>
+
+      <form id="login-form">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" placeholder="you@example.com" aria-label="Email" />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" placeholder="Password" aria-label="Password" />
+
+        <label for="role">Role</label>
+        <select id="role" name="role" aria-label="Role">
+          <option value="user">User</option>
+          <option value="admin">Admin</option>
+          <option value="auditor">Auditor</option>
+        </select>
+
+        <button type="submit" id="submit">Sign in</button>
+      </form>
+
+      <div id="status" role="status" aria-live="polite" data-testid="status"></div>
+
+      <div class="spacer" aria-hidden="true"></div>
+      <p id="footer-note">Footer note for scroll tests.</p>
+    </main>
+
+    <script>
+      // Known, intentional surface for diagnostics tests: no console.error here by default.
+      const form = document.getElementById('login-form');
+      const status = document.getElementById('status');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        const role = document.getElementById('role').value;
+        if (!email || !password) {
+          status.className = 'err';
+          status.textContent = 'Missing credentials';
+          return;
+        }
+        status.className = 'ok';
+        status.textContent = `Welcome, ${email} (${role})`;
+      });
+
+      // Expose helpers the smoke tests can trigger to produce diagnostics.
+      window.__emitConsoleError = (msg) => console.error(msg || 'fixture console error');
+      window.__emitUncaught = () => { setTimeout(() => { throw new Error('fixture uncaught exception'); }, 0); };
+      window.__fetch404 = (url = '/definitely-missing-resource-404') => fetch(url);
+    </script>
+  </body>
+</html>

@@ -12,8 +12,8 @@
 - Final `npm test`: **5 passed**.
 - `npx tsc --noEmit`: **passed**, with no diagnostics.
 - Dependency installation reported **0 vulnerabilities**.
-- The install and browser downloads used temporary runtime/cache paths; no lock
-  file was created or package manifest changed.
+- The temporary Node/browser downloads and ignored `node_modules` were removed
+  after verification. No lock file was created or package manifest changed.
 - Workspace inspection found no application source or live data endpoint.
   The local fixture and test server validate harness behavior only, not a
   production application's real-time data.

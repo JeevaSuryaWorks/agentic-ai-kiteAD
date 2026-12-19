@@ -5,3 +5,9 @@ __pycache__/
 *.py[cod]
 playwright-report/
 test-results/
+node_modules/
+/data/*.sqlite3
+/reports/traces/
+/reports/screenshots/
+/reports/evaluation/
+/reports/generated/

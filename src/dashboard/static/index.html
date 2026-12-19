@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Kite QA · Agent Dashboard</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Kite QA dashboard home">
+      <span class="brand-mark">K</span>
+      <span>KITE<span class="brand-light"> / QA LAB</span></span>
+    </a>
+    <div class="topbar-meta">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span id="backend-status">Connecting to local backend…</span>
+      <span class="local-pill">LOCAL</span>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <p class="nav-caption">WORKSPACE</p>
+      <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+      <button class="nav-item" data-view="traces"><span>⌁</span> Trace runs</button>
+      <button class="nav-item" data-view="knowledge"><span>⌕</span> Knowledge base</button>
+      <button class="nav-item" data-view="evaluations"><span>▥</span> Evaluations</button>
+      <div class="sidebar-note">
+        <span class="shield">◇</span>
+        <strong>Your browser stays local</strong>
+        <p>Only rendered page observations are sent to the configured model, and only after explicit consent.</p>
+      </div>
+      <div class="sidebar-foot">AUTONOMOUS QA <span>·</span> PLAYWRIGHT</div>
+    </aside>
+
+    <main id="main-content">
+      <section class="view active" id="view-overview">
+        <div class="page-heading">
+          <div>
+            <p class="eyebrow">AGENT WORKSPACE</p>
+            <h1>Explore with intent.</h1>
+            <p class="subheading">Run a bounded QA session against an application you are authorized to test.</p>
+          </div>
+          <div class="provider-badge"><span class="status-dot" id="provider-dot"></span><span id="provider-label">Checking provider</span></div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card"><span class="stat-label">SAVED TRACES</span><strong id="stat-traces">—</strong><span class="stat-foot">Captured agent runs</span></article>
+          <article class="stat-card"><span class="stat-label">RECENT RUN</span><strong id="stat-run">—</strong><span class="stat-foot">Current server session</span></article>
+          <article class="stat-card"><span class="stat-label">RAG INDEX</span><strong id="stat-rag">LOCAL</strong><span class="stat-foot">SQLite full-text retrieval</span></article>
+          <article class="stat-card"><span class="stat-label">EVALUATIONS</span><strong id="stat-evals">—</strong><span class="stat-foot">Measured comparisons</span></article>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel run-panel">
+            <div class="panel-heading">
+              <div><p class="eyebrow">NEW EXPLORATION</p><h2>Configure a run</h2></div>
+              <span class="step-tag">BOUNDED · LIVE BROWSER</span>
+            </div>
+            <form id="run-form">
+              <label for="target-url">Authorized target URL</label>
+              <input id="target-url" name="url" type="url" placeholder="https://staging.example.com" maxlength="2048" required>
+              <label for="qa-story">What should the agent verify?</label>
+              <textarea id="qa-story" name="story" rows="4" maxlength="4000" placeholder="Describe one focused user journey or behavior to test…" required></textarea>
+              <div class="consent-box">
+                <label class="check-row"><input id="share-consent" type="checkbox" required><span><strong>Allow page observations to be sent to the configured LLM provider.</strong><small>Required by both this confirmation and the server's ALLOW_PAGE_DATA_TO_LLM setting.</small></span></label>
+                <label class="check-row"><input id="mutate-consent" type="checkbox"><span><strong>Allow form submissions and other potentially mutating clicks.</strong><small>Only enable for a disposable, authorized test target. The server must also enable ALLOW_MUTATING_ACTIONS.</small></span></label>
+              </div>
+              <div class="form-footer"><span id="run-limit">Step, token, and cost limits come from server configuration.</span><button class="button primary" id="start-run" type="submit" disabled>Start QA run <span>↗</span></button></div>
+            </form>
+            <div id="run-progress" class="run-progress hidden" aria-live="polite"></div>
+          </section>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Trace runs</h2></div><button class="text-button" data-open-view="traces">View all →</button></div>
+            <div id="recent-traces" class="trace-list"><p class="muted">Loading captured traces…</p></div>
+          </section>
+        </div>
+
+        <section class="panel trace-detail hidden" id="trace-detail">
+          <div class="panel-heading"><div><p class="eyebrow">CAPTURED EVIDENCE</p><h2 id="trace-title">Trace details</h2><p id="trace-meta" class="muted"></p></div><div class="button-row"><button id="make-report" class="button secondary">Generate report</button><button id="make-export" class="button secondary">Export Playwright spec</button></div></div>
+          <div id="trace-actions" class="timeline"></div>
+          <pre id="trace-output" class="output-block hidden"></pre>
+        </section>
+      </section>
+
+      <section class="view" id="view-traces">
+        <div class="page-heading"><div><p class="eyebrow">CAPTURED EVIDENCE</p><h1>Trace runs</h1><p class="subheading">Inspect observed actions, assertions, browser events, and final output.</p></div><button class="button secondary" id="refresh-traces">Refresh traces</button></div>
+        <div class="panel"><div id="all-traces" class="trace-list"><p class="muted">Loading traces…</p></div></div>
+        <section class="panel trace-detail hidden" id="trace-detail-all"><div class="panel-heading"><div><p class="eyebrow">SELECTED RUN</p><h2 id="trace-title-all"></h2><p id="trace-meta-all" class="muted"></p></div><div class="button-row"><button id="make-report-all" class="button secondary">Generate report</button><button id="make-export-all" class="button secondary">Export Playwright spec</button></div></div><div id="trace-actions-all" class="timeline"></div><pre id="trace-output-all" class="output-block hidden"></pre></section>
+      </section>
+
+      <section class="view" id="view-knowledge">
+        <div class="page-heading"><div><p class="eyebrow">LOCAL CONTEXT</p><h1>Knowledge base</h1><p class="subheading">Index authorized requirements and historical issues into the local SQLite FTS5 store.</p></div><span class="step-tag">NO EMBEDDING SERVICE</span></div>
+        <div class="content-grid knowledge-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">INDEX DOCUMENT</p><h2>Add product context</h2></div></div>
+            <form id="knowledge-form">
+              <label for="doc-id">Document ID</label><input id="doc-id" maxlength="200" placeholder="checkout-validation-v1" required>
+              <label for="doc-content">Document text</label><textarea id="doc-content" rows="9" maxlength="1000000" placeholder="Paste approved requirements, user stories, or prior bug reports…" required></textarea>
+              <label for="doc-metadata">Metadata JSON (optional)</label><input id="doc-metadata" value="{}" spellcheck="false">
+              <div class="form-footer"><span>Chunked and stored on this machine.</span><button class="button primary" type="submit">Index document</button></div>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="panel-heading"><div><p class="eyebrow">RETRIEVAL</p><h2>Search context</h2></div></div>
+            <form id="search-form" class="search-form"><label class="visually-hidden" for="rag-query">Search query</label><input id="rag-query" placeholder="Search requirements or known bugs…" required><button class="button primary" type="submit">Search</button></form>
+            <div id="rag-results" class="result-list"><p class="muted">Search results appear here.</p></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-evaluations">
+        <div class="page-heading"><div><p class="eyebrow">MEASURED PERFORMANCE</p><h1>Evaluation runs</h1><p class="subheading">Compare supplied, actual run measurements. Results are never estimated or fabricated.</p></div></div>
+        <section class="panel eval-panel">
+          <div class="panel-heading"><div><p class="eyebrow">NEW COMPARISON</p><h2>Provide verified inputs</h2></div><span class="step-tag">AT LEAST 2 MEASURED RUNS</span></div>
+          <form id="evaluation-form">
+            <div class="content-grid">
+              <div><label for="dataset-json">Scenario dataset JSON</label><textarea id="dataset-json" rows="13" spellcheck="false" placeholder='{"scenarios":[…buggy and clean cases…]}' required></textarea></div>
+              <div><label for="runs-json">Measured agent runs JSON</label><textarea id="runs-json" rows="13" spellcheck="false" placeholder='{"runs":[…actual metrics and predictions…]}' required></textarea></div>
+            </div>
+            <div class="form-footer"><span>Complete measured metrics and one prediction per scenario are required.</span><button class="button primary" type="submit">Compare runs</button></div>
+          </form>
+        </section>
+        <section class="panel"><div class="panel-heading"><div><p class="eyebrow">SAVED RESULTS</p><h2>Comparisons</h2></div><button class="text-button" id="refresh-evaluations">Refresh →</button></div><div id="evaluation-results" class="result-list"><p class="muted">Loading comparisons…</p></div></section>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

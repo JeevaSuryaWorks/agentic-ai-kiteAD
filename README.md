@@ -1,219 +1,205 @@
-# Autonomous QA & Exploratory Web Testing Agent (`agentic-ai-kiteAD`)
+# Autonomous QA & Exploratory Web Testing Agent
 
-An industry-grade **Agentic AI** capstone project that autonomously explores web applications in a real headless browser (Playwright), hunts for functional and UI bugs using adversarial testing personas, verifies findings through deterministic script replay, and outputs **reproducible bug reports** alongside standalone **Playwright `.spec.ts` regression tests**.
+This repository contains a Python agent runtime that explores an authorized web
+application in a real Playwright Chromium browser, asks a configured Gemini or
+Groq model to plan and verify one action at a time, and saves evidence as a
+validated trace. The reporting tools turn captured traces into reports, verified
+traces with deterministic assertions into Playwright specs, and supplied
+measurements into evaluation comparisons.
 
-Unlike brittle hand-written scripts or simple LLM wrappers, this project is engineered around four core pillars: **Agent Harness**, **Prompting**, **RAG**, and **Context Engineering**.
+There is no bundled target application, sample trace, evaluation dataset, or
+fabricated production result. The production runner uses real browser and LLM
+adapters; unit tests use test doubles where isolation is useful, and the browser
+integration tests exercise a real browser against a local fixture server.
 
----
-
-## Core Architecture
-
-```mermaid
-flowchart TD
-    A[User Story / PRD + Staging URL] --> B[RAG Retriever<br/>PRDs, User Stories & Past Bugs]
-    B --> C[Agent Harness Orchestrator<br/>Plan -> Act -> Observe -> Verify]
-    C --> D[Browser Tool Layer<br/>Playwright Headless/Headed]
-    D --> E[Telemetry & Capture<br/>DOM, Screenshots, Console & 4xx/5xx Errors]
-    E --> F[Context Engineering<br/>DOM Pruning, Accessibility Tree & Memory]
-    F --> C
-    C --> G{Potential Bug Found?}
-    G -- Yes --> H[Duplicate Check via RAG]
-    H --> I[Deterministic .spec.ts Replay Runner]
-    I -- Confirmed --> J[Bug Report + Screenshot + .spec.ts Script]
-    G -- No --> C
-```
-
-### The 4 Engineering Pillars
-
-1. **Agent Harness (`src/harness/`)**
-   * `Plan → Act → Observe → Verify` orchestrator loop with strict step budgets.
-   * Loop detection to halt repeated identical actions and prevent runaway token spend.
-   * Retry/backoff handling for flaky page loads and LLM API timeouts.
-   * Automated state-reset hooks (clearing cookies, `localStorage`, and session state) between runs.
-2. **Browser Automation (`src/browser/`)**
-   * Sandboxed Playwright wrapper supporting both headless CI mode and headed live-demo mode.
-   * Safe locator helper prioritizing ARIA roles and visible text over brittle CSS selectors.
-   * Real-time capture of console errors, uncaught page exceptions, failed network requests (`4xx`/`5xx`), and failure screenshots.
-   * Deterministic `.spec.ts` replay runner to prove a reported bug actually reproduces.
-3. **Context Engineering (`src/context/`)**
-   * HTML/DOM sanitizer that strips `<script>`, `<style>`, SVGs, and hidden nodes.
-   * Compact accessibility-tree and interactive element map with unique element IDs.
-   * Token-budget manager with dynamic truncation and rolling action-history compression (last `N` full steps + summary of older steps).
-4. **RAG & Prompting (`src/rag/`, `src/prompts/`)**
-   * Vector store (Chroma/FAISS) indexing product PRDs, user stories, design-system rules, and historical bug reports with metadata filtering (`feature`, `page_url`, `severity`, `status`).
-   * Duplicate-bug detector queried before filing any new issue.
-   * Role-separated system prompts for **Planner**, **Explorer**, and **Verifier** agents.
-   * Adversarial testing personas (empty submits, boundary values, double-clicks, invalid formats) with strict JSON output schemas and zero-hallucination grounding rules.
-
-### Current Harness Implementation
-
-The async harness coordinates a planner, browser action adapter, observer, and verifier in a bounded **Plan -> Act -> Observe -> Verify** loop. LLM adapters should raise `LLMTimeoutError` for retryable request timeouts; browser adapters should raise `PageLoadError` for transient page-load failures. The harness applies bounded exponential backoff only to these declared transient errors, while other exceptions propagate.
-
-The orchestrator enforces step, token, and estimated-cost budgets and stops before executing a repeated identical action. Pass `reset_browser_state` as its `reset_state` callback to clear browser-context cookies and local/session storage for currently open pages before each run. Storage is origin-scoped, so open a page for each origin whose storage must be cleared.
-
-The browser, context, RAG, prompt, reporting, and evaluation packages are initialized for subsequent implementation.
-
----
-
-## Project Structure
+## Architecture
 
 ```text
-agentic-ai-kiteAD/
-├── src/
-│   ├── harness/        # Member 1: Core orchestrator, state machine, budgets, retries
-│   ├── browser/        # Member 2: Playwright wrapper, actions, error & screenshot capture
-│   ├── context/        # Member 3: DOM pruning, accessibility tree, token budgeting, memory
-│   ├── rag/            # Member 4: Vector DB, chunking, metadata filtering, duplicate check
-│   ├── prompts/        # Member 4: Planner, Explorer, Verifier & adversarial persona prompts
-│   └── reporting/      # Member 5: Bug report exporter, .spec.ts generator, trace viewer UI
-├── evals/              # Member 5: Golden eval dataset & Naive vs. Harness benchmark scripts
-├── demo_app/           # Target staging web app with intentional seeded bugs for demos
-├── reports/            # Generated Markdown/JSON bug reports, screenshots & .spec.ts files
-├── requirements.txt
-├── .env.example
-└── README.md
+src/
+  harness/       Plan -> Act -> Observe -> Verify, safety budgets, provider adapters
+  browser/       Playwright session, element actions, browser telemetry, reset hook
+  context/       DOM sanitization, observation budget, rolling action history
+  rag/           Local SQLite FTS5 indexing, retrieval, duplicate matching
+  prompts/       Planner, verifier, explorer, and adversarial-persona prompts
+  dashboard/     Loopback-only Python HTTP API and server-served HTML/CSS/JS UI
+  reporting/     Trace validation, Markdown/JSON reports, replay export, viewer, evals
+evals/           Evaluation package namespace; datasets and measured runs are supplied by you
+tests/           Unit tests and local real-browser integration tests
 ```
 
----
+### Runtime
 
-## Team Ownership & Branches
+The asynchronous harness coordinates a planner, a Playwright action adapter, an
+observer, and a verifier. It records actions and observations, stops on repeated
+identical actions, and enforces step, token, and estimated-cost budgets. Retries
+use bounded exponential backoff for declared transient page-load and LLM timeout
+errors; other errors are surfaced. Token usage comes from provider responses.
+Cost is calculated from the USD-per-million rates you configure, not fetched from
+a billing API.
 
-| Member | Branch | Primary Folder(s) | Key Deliverables |
-| :--- | :--- | :--- | :--- |
-| **Member 1 (Lead)** | `feat/agent-harness` | `src/harness/` | Core loop, shared Pydantic/JSON schemas, loop/cost caps, retries, state resets |
-| **Member 2** | `feat/browser-automation` | `src/browser/` | Playwright actions, ARIA locator helper, error/screenshot capture, replay runner |
-| **Member 3** | `feat/context-dom-pruning` | `src/context/` | DOM sanitizer, accessibility tree map, token counter, rolling action memory |
-| **Member 4** | `feat/rag-prompts` | `src/rag/`, `src/prompts/` | PRD/bug vector store, duplicate detector, role & adversarial JSON prompts |
-| **Member 5** | `feat/reporting-evals` | `src/reporting/`, `evals/` | Bug report & `.spec.ts` exporters, live Trace Viewer UI, golden eval suite |
+The browser observes visible text and interactive elements, sanitizes a bounded
+DOM snapshot, and records console errors, uncaught page exceptions, failed
+requests, and HTTP `4xx`/`5xx` responses. It blocks sensitive input types and
+requires explicit opt-in before clicks or Enter presses that might submit a form.
+The runner also requires explicit consent before sending page observations to an
+LLM provider. Navigation is restricted to the target host unless you configure
+`ALLOWED_HOSTS`.
 
----
+The reset hook clears browser-context cookies and local/session storage for open
+pages before a run. Storage remains origin-scoped; the runner opens the target
+origin after reset.
 
-## Quick Start
+### Context and retrieval
 
-### 1. Prerequisites
+`src/context/` removes scripts, styles, SVG and hidden content from the DOM
+snapshot and bounds the observation sent to the model. Token sizing is an
+estimate, not the provider's tokenizer. The RAG store is **local SQLite FTS5
+lexical retrieval**, not an embedding or vector database. It supports text
+chunking, metadata filters, and lexical duplicate matching without sending
+documents to a separate embedding service.
 
-* Python 3.10+
-* Node.js 18+ (for Playwright `.spec.ts` script replay)
-* Git
-* An LLM API key (configured via `.env`)
+Index product requirements, user stories, or prior bug reports you are authorized
+to use:
 
-### 2. Clone & Install
+```powershell
+python -m src.rag.cli index .\docs\requirements.md --id checkout-requirements --metadata '{"feature":"checkout"}'
+python -m src.rag.cli search "required phone validation" --filter feature=checkout
+```
 
-```bash
-git clone https://github.com/JeevaSuryaWorks/agentic-ai-kiteAD.git
-cd agentic-ai-kiteAD
+The database defaults to `data/qa-context.sqlite3`.
 
-# Create and activate virtual environment
+## Setup
+
+Requirements: Python 3.10+, Node.js 18+ for generated TypeScript replay specs,
+and an API credential for one supported provider.
+
+```powershell
 python -m venv .venv
-# Linux/macOS:
-source .venv/bin/activate
-# Windows:
-# .venv\Scripts\activate
-
-# Install Python dependencies & Playwright browsers
-pip install -r requirements.txt
-playwright install chromium
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+Copy-Item .env.example src\.env
 ```
 
-### 3. Configure Environment
+For generated `.spec.ts` files, install the Node development dependency and its
+browser:
 
-Copy `.env.example` to `.env` and fill in your values:
+```powershell
+npm install
+npx playwright install chromium
+```
+
+Configure `src/.env` (or equivalent process environment variables). Set the
+provider model and credential and the model's input/output USD-per-million rates.
+Only one provider is required:
 
 ```env
-LLM_API_KEY=your_api_key_here
-LLM_MODEL=your_model_name
-TARGET_APP_URL=http://localhost:3000
-MAX_STEPS=25
-HEADLESS=true
+LLM_PROVIDER=gemini
+LLM_MODEL=your-supported-model
+GEMINI_API=your-credential
+LLM_INPUT_USD_PER_MILLION=your-input-rate
+LLM_OUTPUT_USD_PER_MILLION=your-output-rate
+TARGET_APP_URL=https://your-authorized-staging.example
+ALLOW_PAGE_DATA_TO_LLM=false
+ALLOW_MUTATING_ACTIONS=false
 ```
 
-### 4. Run the Agent
+`.env` files are ignored by Git. Never commit credentials. Before a run, review
+the target's authorization and data-handling requirements, then explicitly set
+`ALLOW_PAGE_DATA_TO_LLM=true` to approve sending rendered observations to the
+selected provider. Set `ALLOW_MUTATING_ACTIONS=true` only for an authorized,
+disposable test target where form submission and other click actions are safe.
+The target host is allowlisted by default; `ALLOWED_HOSTS` accepts a
+comma-separated list of additional hosts when needed.
 
-```bash
-# Run an exploratory test session against the target staging app
-python -m src.harness.runner --url http://localhost:3000 --story "Test user signup and checkout flows"
+## Run the agent
 
-# Launch the Trace Viewer UI
-streamlit run src/reporting/trace_viewer.py
-
-# Run the automated evaluation benchmark
-python -m evals.run_evals
+```powershell
+python -m src.harness.runner --url https://your-authorized-staging.example --story "Verify checkout validation for an empty phone number"
 ```
 
-## Development
+Launch the local control dashboard instead:
 
-Python 3.10+ and Pydantic 2 are required. Run the harness tests with:
-
-```bash
-python -m unittest discover -s tests
+```powershell
+python -m src.dashboard.server
 ```
 
----
+Open `http://127.0.0.1:8000/`. It connects to the same runner, trace/report
+exporters, SQLite RAG index, and measured evaluation tools. The dashboard binds
+to loopback only; provider credentials remain in the server environment and are
+never returned to the browser. Starting a run requires both the server's
+`ALLOW_PAGE_DATA_TO_LLM=true` setting and an explicit per-run confirmation in the
+UI.
 
-## Sample Output
+Useful limits and paths can be configured through `MAX_STEPS`, `MAX_TOKENS`,
+`MAX_COST_USD`, `LLM_TIMEOUT_SECONDS`, `CONTEXT_MAX_TOKENS`,
+`TRACE_OUTPUT_DIR`, `RAG_DB_PATH`, and `CHROMIUM_EXECUTABLE_PATH`. A returned run
+is written as a schema-v1 JSON trace under `reports/traces/`. The command exits
+non-zero when the run does not complete successfully. Live provider runs are
+not part of the test suite: they transmit page data and may incur charges.
 
-### Reproducible Bug Report (`reports/BUG-001.md`)
+## Reports and regression specs
 
-```markdown
-## [BUG-001] Checkout submits with empty required phone field (HTTP 500)
-- **Severity:** High
-- **Page URL:** `http://localhost:3000/checkout`
-- **Persona:** Adversarial Form Tester (Empty/Boundary Inputs)
-- **Status:** Verified via deterministic Playwright replay
-- **Duplicate Check:** No matching historical bug found (max cosine similarity: 0.31)
+Create a Markdown report and machine-readable JSON report from a captured trace:
 
-### Steps to Reproduce
-1. Navigate to `/checkout` with 1 item in cart.
-2. Leave the **Phone Number** field blank.
-3. Click the **Place Order** button.
-
-### Expected vs. Actual
-- **Expected:** Inline validation error prevents form submission.
-- **Actual:** Form submits to `POST /api/orders` and returns `500 Internal Server Error`.
-
-### Evidence
-- **Network Error:** `POST /api/orders -> 500`
-- **Screenshot:** `reports/screenshots/bug-001.png`
-- **Regression Script:** `reports/tests/bug-001.spec.ts`
+```powershell
+python -m src.reporting report .\reports\traces\<trace>.json --out-dir .\reports
 ```
 
----
+Export a verified trace only when it contains a deterministic assertion. Relative
+navigation requires a real staging base URL; there is no localhost/demo default.
+Element IDs are resolved from the captured observation to accessible Playwright
+locators.
 
-## Evaluation Benchmarks
-
-We compare a **Naive Raw-HTML Agent** (no DOM pruning, no harness caps, no RAG) against our **Full Agent (`agentic-ai-kiteAD`)** across 20–30 seeded test scenarios:
-
-| Metric | Naive Raw-HTML Agent | Our Harness + RAG + Pruned DOM |
-| :--- | :--- | :--- |
-| **Bug Detection Rate** | *TBD (populate from `evals/`)* | *TBD* |
-| **False Positive Rate** | *TBD* | *TBD* |
-| **Avg. Tokens / Step** | *TBD* | *TBD* |
-| **Avg. Latency / Run** | *TBD* | *TBD* |
-| **Loop / Crash Incidents** | *TBD* | *TBD* |
-
----
-
-## Git Workflow
-
-Keep all changes inside your assigned directory to avoid merge conflicts.
-
-```bash
-# Daily sync with main before starting work
-git checkout main
-git pull origin main
-git checkout <your-branch-name>
-git merge main
-
-# Commit and push updates
-git add .
-git commit -m "feat: concise description of changes"
-git push
+```powershell
+python -m src.reporting export-playwright .\reports\traces\<trace>.json --out .\generated\<trace>.spec.ts --base-url https://your-authorized-staging.example
+npx playwright test .\generated\<trace>.spec.ts
 ```
 
-Open a Pull Request on GitHub to merge your feature branch into `main`—do not push directly to `main`.
+`DEMO_STAGING_BASE_URL` can be used instead of `--base-url`. The generated spec
+includes the recorded action sequence and the verifier's supported
+`text_visible`, `text_absent`, or `url_contains` assertions. Review generated
+tests before running them against a target.
 
----
+Start the local-only trace viewer:
 
-## License
+```powershell
+python -m src.reporting serve-viewer
+```
 
-Developed as an academic capstone project. See `LICENSE` if added.
+Open `http://127.0.0.1:8000/src/reporting/viewer/` and select a real trace file.
+The viewer binds to loopback and does not preload, upload, or fabricate traces.
+
+## Evaluation comparisons
+
+Provide a dataset with both buggy and clean app-specific scenarios, and at least
+two actual agent runs with complete per-scenario predictions and measured latency,
+token counts, and token cost. The evaluator rejects missing, duplicate, unknown,
+or non-finite data instead of filling in results.
+
+```powershell
+python -m src.reporting evaluate --dataset .\evals\verified-dataset.json --runs .\evals\measured-runs.json --out-dir .\reports\evaluation
+```
+
+It creates `comparison.json`, `comparison.md`, and `comparison.svg`. Detection
+rate and false-positive rate use supplied labels and predictions; latency, token
+counts, and cost are reported from measured run aggregates. No benchmark results
+are bundled.
+
+## Validation
+
+Run the complete local suite:
+
+```powershell
+python -m unittest discover -v
+```
+
+The integration suite starts a local HTTP fixture and uses real Chromium. It
+does not call Gemini, Groq, or any external target. The reporting package can
+also be smoke-tested without a provider:
+
+```powershell
+python -m src.reporting --help
+python -m src.harness.runner --help
+python -m src.rag.cli --help
+```

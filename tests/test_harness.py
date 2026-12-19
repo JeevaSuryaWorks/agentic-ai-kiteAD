@@ -77,6 +77,7 @@ class ContinuingVerifier:
 class FakePage:
     def __init__(self) -> None:
         self.expressions = []
+        self.url = "https://example.test/"
 
     async def evaluate(self, expression: str):
         self.expressions.append(expression)
@@ -120,9 +121,11 @@ class HarnessTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_stops_before_repeating_identical_action(self):
         call = ToolCall(name="click", arguments={"target": "submit"})
+        actor = FakeActor()
+        actor.fail_once = False
         harness = AgentOrchestrator(
             planner=FakePlanner([call, call]),
-            actor=FakeActor(),
+            actor=actor,
             observer=FakeObserver(),
             verifier=ContinuingVerifier(),
             config=HarnessConfig(

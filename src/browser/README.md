@@ -43,9 +43,13 @@ src/browser/
 
 ```powershell
 cd src/browser
-npm install
+npm ci
 npm run install:browsers
 ```
+
+Node.js 22 or newer (below 27) is required. `npm ci` installs the exact
+dependency versions committed in `package-lock.json`; `npm run check` runs the
+strict TypeScript check and the Playwright suite.
 
 ## Run modes
 
@@ -66,6 +70,9 @@ Environment variables (see `playwright.config.ts`):
 - `SLOWMO=250` — slow actions by N ms (nice for demos).
 - `ARTIFACTS_DIR=...` — override artifacts output directory.
 - `BASE_URL=...` — base URL for relative navigation (also used by replay).
+
+Invalid `HEADLESS`, `SLOWMO`, or `BASE_URL` values fail fast during config load.
+Retries are disabled so a transient pass cannot hide a failing bug replay.
 
 ## Using the action tools
 

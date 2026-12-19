@@ -91,12 +91,15 @@ export function parseLocatorString(raw: string): LocatorDescriptor {
 
   const roleMatch = s.match(/^role=([a-z]+)(?:\[(.*)\])?$/i);
   if (roleMatch) {
-    const role = roleMatch[1].toLowerCase() as Parameters<Page['getByRole']>[0];
+    const roleValue = roleMatch[1];
+    if (!roleValue) throw new Error(`Invalid role locator: ${s}`);
+    const role = roleValue.toLowerCase() as Parameters<Page['getByRole']>[0];
     const attrs = roleMatch[2];
     if (!attrs) return { role };
     const nameMatch = attrs.match(/^name\s*=\s*(.+)$/i);
-    if (nameMatch) {
-      return { role, name: parseStringOrRegex(nameMatch[1]) };
+    const nameValue = nameMatch?.[1];
+    if (nameValue) {
+      return { role, name: parseStringOrRegex(nameValue) };
     }
     return { role };
   }
@@ -109,7 +112,7 @@ export function parseLocatorString(raw: string): LocatorDescriptor {
   if (prefix('text')) return { text: parseStringOrRegex(value()) };
   if (prefix('alt')) return { altText: parseStringOrRegex(value()) };
   if (prefix('title')) return { title: parseStringOrRegex(value()) };
-  if (prefix('testid')) return { testId: parseStringOrRegex(value()) as string | RegExp };
+  if (prefix('testid')) return { testId: parseStringOrRegex(value()) };
   if (prefix('css')) return { css: value() };
   if (prefix('xpath')) return { xpath: value() };
 
@@ -122,12 +125,12 @@ function parseStringOrRegex(raw: string): string | RegExp {
   const trimmed = raw.trim();
   // /pattern/flags
   const re = trimmed.match(/^\/(.+)\/([gimsuy]*)$/);
-  if (re) {
-    return new RegExp(re[1], re[2]);
+  if (re?.[1] !== undefined) {
+    return new RegExp(re[1], re[2] ?? '');
   }
   // quoted string
   const quoted = trimmed.match(/^(['"])(.*)\1$/);
-  if (quoted) return quoted[2];
+  if (quoted) return quoted[2] ?? '';
   return trimmed;
 }
 

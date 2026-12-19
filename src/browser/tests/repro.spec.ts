@@ -1,3 +1,4 @@
+import { createServer } from 'http';
 import path from 'path';
 import { test, expect } from '@playwright/test';
 import { BrowserTools } from '../src/actions';
@@ -20,6 +21,46 @@ const reproFile = process.env.REPRO_FILE
   : path.resolve(__dirname, '../repros/bug-report.example.json');
 
 test.describe('deterministic repro replay', () => {
+  test('resolves relative navigation against an HTTP base URL', async ({ page }, testInfo) => {
+    const server = createServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'text/html' });
+      response.end('<!doctype html><html><body><h1>Live target</h1></body></html>');
+    });
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', resolve);
+    });
+
+    try {
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Failed to start local HTTP test server');
+      const baseURL = `http://127.0.0.1:${address.port}/app/`;
+      const tools = new BrowserTools(page, {
+        artifactsDir: testInfo.outputDir,
+        captureOnFailure: true,
+      });
+      const result = await runReproCase(
+        page,
+        {
+          name: 'relative live URL',
+          baseURL,
+          steps: [
+            { action: 'navigate', url: 'login' },
+            { action: 'assert_visible', target: { role: 'heading', name: 'Live target' } },
+          ],
+        },
+        tools,
+      );
+
+      expect(result.ok, result.error).toBe(true);
+      expect(page.url()).toBe(`${baseURL}login`);
+    } finally {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+  });
+
   test('only a failed assertion counts as a reproduced bug', async ({ page }, testInfo) => {
     const tools = new BrowserTools(page, {
       artifactsDir: testInfo.outputDir,
@@ -58,7 +99,7 @@ test.describe('deterministic repro replay', () => {
   });
 
   test('replays the repro case', async ({ page }, testInfo) => {
-    const repro = await loadReproCase(reproFile);
+    const repro = await loadReproCase(reproFile, process.env.BASE_URL);
 
     const tools = new BrowserTools(page, {
       artifactsDir: testInfo.outputDir,

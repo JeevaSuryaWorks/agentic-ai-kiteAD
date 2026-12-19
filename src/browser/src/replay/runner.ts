@@ -28,15 +28,17 @@ class ReproAssertionFailure extends Error {
 export async function runReproCase(page: Page, repro: ReproCase, tools: BrowserTools): Promise<RunReproResult> {
   for (let i = 0; i < repro.steps.length; i++) {
     const step = repro.steps[i];
-    const label = `[step ${i + 1}/${repro.steps.length}] ${step.action}${step.note ? ` - ${step.note}` : ''}`;
+    const action = step?.action ?? 'unknown';
+    const label = `[step ${i + 1}/${repro.steps.length}] ${action}${step?.note ? ` - ${step.note}` : ''}`;
     try {
+      if (!step) throw new Error(`Missing repro step at index ${i}`);
       await runStep(page, repro, step, tools);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       // Ensure we have a failure bundle even when the error came from expect()
       let artifacts: { screenshot?: string; domSnapshot?: string } | undefined;
       try {
-        const cap = await tools.captureArtifacts(`repro-step-${i + 1}-${step.action}`);
+        const cap = await tools.captureArtifacts(`repro-step-${i + 1}-${action}`);
         artifacts = { screenshot: cap.screenshot, domSnapshot: cap.domSnapshot };
       } catch {
         // ignore secondary capture failures
@@ -177,15 +179,14 @@ async function runAssertion(assertion: () => Promise<unknown>): Promise<void> {
 function resolveUrl(url: string, baseURL?: string): string {
   if (/^(https?:|file:|data:|about:|chrome:)/i.test(url)) return url;
 
-  // Relative/absolute filesystem path: resolve against baseURL (repro dir) when present.
+  if (baseURL && /^(https?:|file:)/i.test(baseURL)) {
+    return new URL(url, baseURL).toString();
+  }
+
+  // Relative/absolute filesystem path: resolve against the repro directory.
   if (baseURL) {
     const path = require('path') as typeof import('path');
-    const base = baseURL;
-    // If base looks like a file URL, resolve via URL then convert.
-    if (/^file:/i.test(base)) {
-      return new URL(url, base).toString();
-    }
-    const abs = path.isAbsolute(url) ? url : path.resolve(base, url);
+    const abs = path.isAbsolute(url) ? url : path.resolve(baseURL, url);
     return pathToFileUrl(abs);
   }
 

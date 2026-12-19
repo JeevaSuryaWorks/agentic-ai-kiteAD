@@ -1,29 +1,27 @@
 # Browser Harness Verification Report
 
-**Status: Local harness verified; live-data readiness remains unverified.**
+**Status: Harness checks pass; live-application readiness is not verified.**
 
-## Evidence
+## Checks run
 
-- The workspace contains the Playwright harness under `src/browser`, including
-  smoke/replay specs, an example repro, and the local `tests/fixtures/login.html`.
-- The first Playwright run exposed a diagnostics test error: a relative fetch
-  from a `file://` page did not generate an HTTP response. The test now obtains
-  an actual 404 from an ephemeral local HTTP server.
-- Final `npm test`: **5 passed**.
-- `npx tsc --noEmit`: **passed**, with no diagnostics.
-- Dependency installation reported **0 vulnerabilities**.
-- The temporary Node/browser downloads and ignored `node_modules` were removed
-  after verification. No lock file was created or package manifest changed.
-- Workspace inspection found no application source or live data endpoint.
-  The local fixture and test server validate harness behavior only, not a
-  production application's real-time data.
+- `npm ci` succeeded using the committed lockfile.
+- `npm run check` succeeded: strict TypeScript check and **6 Playwright tests
+  passed**.
+- `npm audit --audit-level=high` reported **0 vulnerabilities**.
+- Invalid `HEADLESS` configuration was rejected with a clear error.
+- Replay relative-URL resolution was exercised against a local HTTP server.
+- Diagnostics tests observe a real local HTTP 404 response.
 
-## Next steps to verify
+The GitHub Actions workflow runs the same install, audit, type-check, and test
+steps on pushes and pull requests. It has not yet been observed on GitHub.
 
-Provide the live application's base URL, a reproducible user flow, and a
-non-secret authentication method (for example, pre-authenticated browser state
-or locally configured environment variables) to verify real data.
+## Scope limitation
 
-**Conclusion:** The Playwright harness passes its local smoke and replay suite.
-This repository alone does not establish that any application is connected to
-real-time data or ready for real-data end-to-end testing.
+The repository contains the automation harness, local smoke fixture, and local
+test servers, but no production application or live data endpoint. These checks
+verify the harness only; they do not prove an application is connected to or
+ready for real-time data. A live target, reproducible workflow, and non-secret
+authentication method are still needed for that verification.
+
+Temporary Node/browser downloads and ignored `node_modules` were removed after
+the run. The dependency lockfile is retained for reproducible installs.

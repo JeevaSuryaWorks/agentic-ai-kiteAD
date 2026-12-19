@@ -56,7 +56,7 @@ export interface ReproCase {
 /**
  * Load a repro case from a JSON file path (Node runtime).
  */
-export async function loadReproCase(filePath: string): Promise<ReproCase> {
+export async function loadReproCase(filePath: string, defaultBaseURL?: string): Promise<ReproCase> {
   const fs = await import('fs');
   const path = await import('path');
   const abs = path.resolve(filePath);
@@ -66,7 +66,7 @@ export async function loadReproCase(filePath: string): Promise<ReproCase> {
   parsed._sourcePath = abs;
   // Default baseURL: directory of the repro file, so relative paths work.
   if (!parsed.baseURL) {
-    parsed.baseURL = path.dirname(abs);
+    parsed.baseURL = defaultBaseURL ?? path.dirname(abs);
   }
   return parsed;
 }
@@ -76,6 +76,9 @@ export function validateReproCase(value: unknown, source = '<inline>'): asserts 
   const v = value as Record<string, unknown>;
   if (typeof v.name !== 'string' || !v.name) throw new Error(`Invalid repro case (${source}): missing name`);
   if (!Array.isArray(v.steps) || v.steps.length === 0) throw new Error(`Invalid repro case (${source}): steps must be a non-empty array`);
+  if (v.baseURL !== undefined && (typeof v.baseURL !== 'string' || !v.baseURL.trim())) {
+    throw new Error(`Invalid repro case (${source}): baseURL must be a non-empty string`);
+  }
   if (v.expectRepro !== undefined && typeof v.expectRepro !== 'boolean') {
     throw new Error(`Invalid repro case (${source}): expectRepro must be a boolean`);
   }
